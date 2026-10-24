@@ -1,9 +1,9 @@
 name: Keep-Alive & Cold-Start Warmer
 
 on:
-  schedule:
-    # Run every 10 minutes to prevent Render free tier spin-down (15m limit) and warm Neon DB
-    - cron: '*/10 * * * *'
+  # Pausado temporalmente para no consumir las horas mensuales de Render y Neon
+  # schedule:
+  #   - cron: '*/10 * * * *'
   workflow_dispatch:
     inputs:
       custom_url:
