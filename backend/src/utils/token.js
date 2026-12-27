@@ -10,6 +10,19 @@ export const signToken = (user) =>
 
 export const verifyToken = (token) => jwt.verify(token, env.JWT_SECRET);
 
+// El socket se conecta directo al backend, donde la cookie de sesión no siempre llega. Este pase
+// corto viaja en el handshake y, al usar otra clave, no sirve como token de la API.
+const socketSecret = () => `${env.JWT_SECRET}:socket`;
+
+export const signSocketToken = (user) =>
+  jwt.sign(
+    { sub: user.id, role: user.role, restaurantId: user.restaurantId },
+    socketSecret(),
+    { expiresIn: '1m' }
+  );
+
+export const verifySocketTicket = (token) => jwt.verify(token, socketSecret());
+
 export const signRefreshToken = (user) =>
   jwt.sign(
     { sub: user.id, version: user.refreshTokenVersion },

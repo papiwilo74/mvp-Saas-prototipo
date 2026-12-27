@@ -1,5 +1,6 @@
 import * as authService from '../services/auth.service.js';
 import { toPublicUser } from '../dto/user.dto.js';
+import { signSocketToken } from '../utils/token.js';
 
 const getCookieOpts = (maxAge) => ({
   httpOnly: true,
@@ -81,4 +82,8 @@ export const refresh = async (req, res) => {
   res.cookie('ff_refresh', result.refreshToken, getCookieOpts(7 * 24 * 60 * 60 * 1000));
 
   res.json({ user: toPublicUser(result.user) });
+};
+
+export const socketToken = async (req, res) => {
+  res.json({ token: signSocketToken(req.user) });
 };

@@ -26,6 +26,7 @@ authRouter.post('/login', sensitiveAuthLimit, validate(loginSchema), asyncHandle
 authRouter.post('/verify-email', recoveryLimit, validate(verifyEmailSchema), asyncHandler(authController.verifyEmail));
 authRouter.post('/resend-verification', recoveryLimit, validate(forgotPasswordSchema), asyncHandler(authController.resendVerification));
 authRouter.get('/me', authenticate, asyncHandler(authController.me));
+authRouter.get('/socket-token', authenticate, asyncHandler(authController.socketToken));
 authRouter.post('/logout', authenticate, asyncHandler(authController.logout));
 authRouter.post('/forgot-password', recoveryLimit, validate(forgotPasswordSchema), asyncHandler(authController.forgotPassword));
 authRouter.post('/reset-password', recoveryLimit, validate(resetPasswordSchema), asyncHandler(authController.resetPassword));

@@ -1,6 +1,6 @@
 import { Server } from 'socket.io';
 import { env } from '../config/env.js';
-import { verifyToken } from '../utils/token.js';
+import { verifyToken, verifySocketTicket } from '../utils/token.js';
 import { parseCookie } from 'cookie';
 
 let io = null;
@@ -8,7 +8,7 @@ let io = null;
 const verifySocketToken = (handshake) => {
   const authToken = handshake.auth?.token;
   if (authToken) {
-    try { return verifyToken(authToken); } catch { return null; }
+    try { return verifySocketTicket(authToken); } catch { return null; }
   }
 
   const cookies = handshake.headers?.cookie;
@@ -22,6 +22,9 @@ const verifySocketToken = (handshake) => {
 
   return null;
 };
+
+const isStaffOf = (user, restaurantId) =>
+  user?.role === 'SUPERADMIN' || (user?.role === 'ADMIN' && user.restaurantId === restaurantId);
 
 const normalizeOrigin = (url) => (typeof url === 'string' ? url.trim().replace(/\/+$/, '') : '');
 
@@ -79,39 +82,16 @@ export function initSocket(httpServer) {
   io.on('connection', (socket) => {
     const { restaurantId, orderId } = socket.handshake.query;
 
-    if (restaurantId) {
-      // Sala pública para el restaurante (clientes y administradores ven esto)
+    // Los pedidos llevan datos del cliente: solo los recibe el personal de esa tienda.
+    if (restaurantId && isStaffOf(socket.data.user, restaurantId)) {
       socket.join(`restaurant:${restaurantId}`);
-      
-      // Solo el personal del restaurante y superadmins se unen a la cocina
-      const role = socket.data.user?.role;
-      if (role === 'ADMIN' || role === 'SUPERADMIN' || role === 'KITCHEN') {
-        socket.join(`kitchen:${restaurantId}`);
-      }
+      socket.join(`kitchen:${restaurantId}`);
     }
 
+    // El cliente sigue únicamente su pedido, cuyo identificador solo conoce él.
     if (orderId) {
       socket.join(`order:${orderId}`);
     }
-
-    socket.on('join-admin', (rid) => {
-      // Este evento explícito requiere autenticación
-      if (!socket.data.user) {
-        socket.emit('error', 'Autenticacion requerida');
-        return;
-      }
-
-      const userRestaurantId = socket.data.user?.restaurantId;
-      if (userRestaurantId && userRestaurantId !== rid && socket.data.user.role !== 'SUPERADMIN') {
-        socket.emit('error', 'No autorizado para este restaurante');
-        return;
-      }
-      
-      socket.join(`restaurant:${rid}`);
-      socket.join(`kitchen:${rid}`);
-    });
-
-    socket.on('disconnect', () => {});
   });
 
   return io;
@@ -129,8 +109,10 @@ export function emitOrderStatusChanged(restaurantId, order) {
   io.to(`restaurant:${restaurantId}`).emit('order-status-changed', order);
   io.to(`kitchen:${restaurantId}`).emit('kitchen-updated', order);
   if (order?.id) {
-    io.to(`order:${order.id}`).emit('order-updated', order);
-    io.to(`order:${order.id}`).emit('order-status-changed', order);
+    const { id, orderNumber, status, paymentStatus, updatedAt } = order;
+    const tracking = { id, orderNumber, status, paymentStatus, updatedAt };
+    io.to(`order:${id}`).emit('order-updated', tracking);
+    io.to(`order:${id}`).emit('order-status-changed', tracking);
   }
 }
 

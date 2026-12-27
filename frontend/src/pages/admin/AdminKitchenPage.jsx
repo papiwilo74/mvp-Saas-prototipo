@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useRestaurantConfig } from '../../context/RestaurantConfigContext';
 import { api } from '../../services/api';
 import { env } from '../../config/env';
+import { socketAuth } from '../../services/socketAuth';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { printOrderTicket } from '../../utils/printTicket';
 import { isSoundEnabled, setSoundEnabled, subscribeSoundChange, playOrderChime } from '../../utils/audioAlert';
@@ -42,7 +43,8 @@ export function AdminKitchenPage() {
 
     const socket = io(env.socketUrl, {
       query: { restaurantId: user?.restaurantId },
-      withCredentials: true
+      withCredentials: true,
+      auth: socketAuth
     });
 
     socket.on('kitchen-order', (newOrder) => {

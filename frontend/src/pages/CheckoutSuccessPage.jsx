@@ -118,13 +118,10 @@ export function CheckoutSuccessPage() {
 
   // Actualización en tiempo real vía Socket.IO
   useEffect(() => {
-    if (!order?.id && !config?.id) return;
+    if (!order?.id) return;
 
     const socket = io(env.socketUrl, {
-      query: {
-        restaurantId: config?.id || order?.restaurantId || '',
-        orderId: order?.id || ''
-      },
+      query: { orderId: order.id },
       transports: ['websocket', 'polling']
     });
 
@@ -143,7 +140,7 @@ export function CheckoutSuccessPage() {
       socket.off('order-status-changed', handleUpdate);
       socket.disconnect();
     };
-  }, [order?.id, order?.restaurantId, config?.id]);
+  }, [order?.id]);
 
   return (
     <div className="container-page py-8">
