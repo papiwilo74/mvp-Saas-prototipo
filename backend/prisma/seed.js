@@ -11,7 +11,7 @@ async function main() {
       name: 'Demo Burger',
       slug: 'demo-burger',
       email: 'hola@demoburger.com',
-      phone: '+57 300 753 8040',
+      phone: '+57 300 000 0000',
       address: 'Calle Principal 123'
     }
   });
@@ -24,8 +24,8 @@ async function main() {
       logoUrl: 'https://images.unsplash.com/photo-1571091718767-18b5b1457add',
       primaryColor: '#ea580c',
       secondaryColor: '#18181b',
-      phone: '+57 300 753 8040',
-      whatsapp: '+573007538040',
+      phone: '+57 300 000 0000',
+      whatsapp: '+573000000000',
       address: 'Calle Principal 123',
       email: 'hola@demoburger.com',
       facebookUrl: 'https://facebook.com',
@@ -181,17 +181,22 @@ async function main() {
     }
   });
 
-  const superadminPasswordHash = await bcrypt.hash('SuperAdmin123!', 10);
-  await prisma.user.upsert({
-    where: { email: 'superadmin@demo.com' },
-    update: {},
-    create: {
-      name: 'Super Admin',
-      email: 'superadmin@demo.com',
-      passwordHash: superadminPasswordHash,
-      role: 'SUPERADMIN'
-    }
-  });
+  // En producción el superadmin solo se crea o actualiza con SUPERADMIN_PASSWORD (nunca con la clave de ejemplo).
+  const superadminPassword = process.env.SUPERADMIN_PASSWORD
+    || (process.env.NODE_ENV === 'production' ? null : 'SuperAdmin123!');
+  if (superadminPassword) {
+    const superadminPasswordHash = await bcrypt.hash(superadminPassword, 10);
+    await prisma.user.upsert({
+      where: { email: 'superadmin@demo.com' },
+      update: { ...(process.env.SUPERADMIN_PASSWORD && { passwordHash: superadminPasswordHash }) },
+      create: {
+        name: 'Super Admin',
+        email: 'superadmin@demo.com',
+        passwordHash: superadminPasswordHash,
+        role: 'SUPERADMIN'
+      }
+    });
+  }
 
   const customerPasswordHash = await bcrypt.hash('Cliente123!', 10);
   await prisma.user.upsert({

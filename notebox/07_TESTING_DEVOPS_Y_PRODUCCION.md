@@ -26,7 +26,7 @@ Ubicadas en `frontend/src/test/`. Se ejecutan en segundos sin levantar servidore
 
 Para correrlas:
 ```powershell
-cd "c:\Users\villa\OneDrive\Documentos\aplicacion web\frontend"
+cd frontend
 npm test
 ```
 
@@ -39,7 +39,7 @@ Ubicadas en `e2e/`. Levantan un navegador Chromium headless y simulan a usuarios
 
 Para correrlas:
 ```powershell
-cd "c:\Users\villa\OneDrive\Documentos\aplicacion web\e2e"
+cd e2e
 npx playwright test
 ```
 

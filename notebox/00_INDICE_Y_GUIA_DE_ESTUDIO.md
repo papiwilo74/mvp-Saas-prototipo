@@ -9,15 +9,15 @@ Esta carpeta contiene todas las notas, diagramas y explicaciones técnicas organ
 
 | Módulo | Archivo | Qué Aprenderás |
 | :---: | :--- | :--- |
-| **00** | [00_INDICE_Y_GUIA_DE_ESTUDIO.md](file:///c:/Users/villa/OneDrive/Documentos/aplicacion%20web/notebox/00_INDICE_Y_GUIA_DE_ESTUDIO.md) | Visión global, arquitectura general, glosario y plan de estudio de 7 días. |
-| **01** | [01_MODELO_DE_NEGOCIO_Y_PRODUCTO.md](file:///c:/Users/villa/OneDrive/Documentos/aplicacion%20web/notebox/01_MODELO_DE_NEGOCIO_Y_PRODUCTO.md) | Dolor del cliente, propuesta de valor (0% comisiones), modelo B2B multi-rubro, paywall de prueba de 14 días y venta comercial. |
-| **02** | [02_ARQUITECTURA_GLOBAL_Y_MULTITENANCY.md](file:///c:/Users/villa/OneDrive/Documentos/aplicacion%20web/notebox/02_ARQUITECTURA_GLOBAL_Y_MULTITENANCY.md) | Monorepo desacoplado, aislamiento de inquilinos en base de datos compartida, resolución de dominios/slugs y desacoplamiento de layouts. |
-| **03** | [03_FRONTEND_REACT_VITE_Y_PWA.md](file:///c:/Users/villa/OneDrive/Documentos/aplicacion%20web/notebox/03_FRONTEND_REACT_VITE_Y_PWA.md) | React 18, Vite, TanStack Query, PWA Service Worker v4 (Network-First), comanda térmica 80mm y sintetizador de audio. |
-| **04** | [04_BACKEND_NODEJS_EXPRESS_Y_PRISMA.md](file:///c:/Users/villa/OneDrive/Documentos/aplicacion%20web/notebox/04_BACKEND_NODEJS_EXPRESS_Y_PRISMA.md) | Node.js, Express, arquitectura por capas, modelo relacional de Prisma, índices de PostgreSQL y manejo de errores. |
-| **05** | [05_SEGURIDAD_AUTENTICACION_Y_PERMISOS.md](file:///c:/Users/villa/OneDrive/Documentos/aplicacion%20web/notebox/05_SEGURIDAD_AUTENTICACION_Y_PERMISOS.md) | Tokens JWT en cookies HttpOnly/SameSite, CSRF con doble envío, RBAC, Rate Limiting anti-DDoS y Sentry. |
-| **06** | [06_TIEMPO_REAL_PAGOS_Y_LOGISTICA.md](file:///c:/Users/villa/OneDrive/Documentos/aplicacion%20web/notebox/06_TIEMPO_REAL_PAGOS_Y_LOGISTICA.md) | WebSockets por salas de restaurante, pasarela Wompi con webhook criptográfico HMAC SHA-256, Mapbox y WhatsApp. |
-| **07** | [07_TESTING_DEVOPS_Y_PRODUCCION.md](file:///c:/Users/villa/OneDrive/Documentos/aplicacion%20web/notebox/07_TESTING_DEVOPS_Y_PRODUCCION.md) | Vitest (55 tests), Playwright E2E (4 tests), pruebas de carga (stress-test), despliegue en Vercel + Render y runbooks. |
-| **08** | [08_GUIA_PILOTO_REAL_METRICAS_Y_DEMO.md](file:///c:/Users/villa/OneDrive/Documentos/aplicacion%20web/notebox/08_GUIA_PILOTO_REAL_METRICAS_Y_DEMO.md) | Hardening de calidad, protocolo para piloto con usuarios reales, métricas de observabilidad, ADRs y demo profesional. |
+| **00** | [00_INDICE_Y_GUIA_DE_ESTUDIO.md](00_INDICE_Y_GUIA_DE_ESTUDIO.md) | Visión global, arquitectura general, glosario y plan de estudio de 7 días. |
+| **01** | [01_MODELO_DE_NEGOCIO_Y_PRODUCTO.md](01_MODELO_DE_NEGOCIO_Y_PRODUCTO.md) | Dolor del cliente, propuesta de valor (0% comisiones), modelo B2B multi-rubro, paywall de prueba de 14 días y venta comercial. |
+| **02** | [02_ARQUITECTURA_GLOBAL_Y_MULTITENANCY.md](02_ARQUITECTURA_GLOBAL_Y_MULTITENANCY.md) | Monorepo desacoplado, aislamiento de inquilinos en base de datos compartida, resolución de dominios/slugs y desacoplamiento de layouts. |
+| **03** | [03_FRONTEND_REACT_VITE_Y_PWA.md](03_FRONTEND_REACT_VITE_Y_PWA.md) | React 18, Vite, TanStack Query, PWA Service Worker v4 (Network-First), comanda térmica 80mm y sintetizador de audio. |
+| **04** | [04_BACKEND_NODEJS_EXPRESS_Y_PRISMA.md](04_BACKEND_NODEJS_EXPRESS_Y_PRISMA.md) | Node.js, Express, arquitectura por capas, modelo relacional de Prisma, índices de PostgreSQL y manejo de errores. |
+| **05** | [05_SEGURIDAD_AUTENTICACION_Y_PERMISOS.md](05_SEGURIDAD_AUTENTICACION_Y_PERMISOS.md) | Tokens JWT en cookies HttpOnly/SameSite, CSRF con doble envío, RBAC, Rate Limiting anti-DDoS y Sentry. |
+| **06** | [06_TIEMPO_REAL_PAGOS_Y_LOGISTICA.md](06_TIEMPO_REAL_PAGOS_Y_LOGISTICA.md) | WebSockets por salas de restaurante, pasarela Wompi con webhook criptográfico HMAC SHA-256, Mapbox y WhatsApp. |
+| **07** | [07_TESTING_DEVOPS_Y_PRODUCCION.md](07_TESTING_DEVOPS_Y_PRODUCCION.md) | Vitest (55 tests), Playwright E2E (4 tests), pruebas de carga (stress-test), despliegue en Vercel + Render y runbooks. |
+| **08** | [08_GUIA_PILOTO_REAL_METRICAS_Y_DEMO.md](08_GUIA_PILOTO_REAL_METRICAS_Y_DEMO.md) | Hardening de calidad, protocolo para piloto con usuarios reales, métricas de observabilidad, ADRs y demo profesional. |
 
 ---
 

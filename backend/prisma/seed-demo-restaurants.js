@@ -276,15 +276,20 @@ async function main() {
     }
   });
 
-  const superadminPasswordHash = await bcrypt.hash('SuperAdmin123!', 10);
-  await prisma.user.upsert({
-    where: { email: 'superadmin@demo.com' },
-    update: { emailVerifiedAt: new Date() },
-    create: { name: 'Super Admin', email: 'superadmin@demo.com', passwordHash: superadminPasswordHash, role: 'SUPERADMIN', emailVerifiedAt: new Date() }
-  });
+  // En producción el superadmin solo se crea o actualiza con SUPERADMIN_PASSWORD (nunca con la clave de ejemplo).
+  const superadminPassword = process.env.SUPERADMIN_PASSWORD
+    || (process.env.NODE_ENV === 'production' ? null : 'SuperAdmin123!');
+  if (superadminPassword) {
+    const superadminPasswordHash = await bcrypt.hash(superadminPassword, 10);
+    await prisma.user.upsert({
+      where: { email: 'superadmin@demo.com' },
+      update: { emailVerifiedAt: new Date(), ...(process.env.SUPERADMIN_PASSWORD && { passwordHash: superadminPasswordHash }) },
+      create: { name: 'Super Admin', email: 'superadmin@demo.com', passwordHash: superadminPasswordHash, role: 'SUPERADMIN', emailVerifiedAt: new Date() }
+    });
+  }
 
   console.log('Listo. Negocios de ejemplo creados.');
-  console.log('\nSuperadmin: superadmin@demo.com / SuperAdmin123!');
+  console.log('\nSuperadmin: superadmin@demo.com');
   console.log('Demo original: admin@demo.com / Admin123!');
   console.log('Tienda demo: admin@variedadesmartha.com / Martha123!');
   console.log('Tienda facial demo: admin@auraskin.com / Aura123!');

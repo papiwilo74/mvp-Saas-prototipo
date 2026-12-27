@@ -60,7 +60,7 @@ cd frontend && npm test -- --run
 
 ## 3. Validación de la Base de Datos y APIs en Producción
 
-El backend en Render (`https://mvp-saas-prototipo.onrender.com/api`) y la base de datos PostgreSQL gestionada cuentan con un script de auditoría automatizado: [`backend/scripts/deploy-verify.js`](file:///c:/Users/villa/OneDrive/Documentos/aplicacion%20web/backend/scripts/deploy-verify.js).
+El backend en Render (`https://mvp-saas-prototipo.onrender.com/api`) y la base de datos PostgreSQL gestionada cuentan con un script de auditoría automatizado: [`backend/scripts/deploy-verify.js`](../backend/scripts/deploy-verify.js).
 
 ### Resultado de la Auditoría en Producción
 ```text

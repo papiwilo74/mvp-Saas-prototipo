@@ -14,6 +14,8 @@ services:
     dockerContext: .
     healthCheckPath: /api/health
     envVars:
+      - key: SUPERADMIN_PASSWORD
+        sync: false
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
