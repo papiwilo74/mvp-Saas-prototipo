@@ -1,3 +1,5 @@
+import { toPublicConfig } from './config.dto.js';
+
 export const toOrderItemResponse = (item) => ({
   id: item.id,
   productId: item.productId,
@@ -19,7 +21,7 @@ export const toOrderResponse = (order) => ({
   restaurantId: order.restaurantId,
   restaurantSlug: order.restaurant?.slug,
   restaurantName: order.restaurant?.name,
-  restaurantConfig: order.restaurant?.config,
+  restaurantConfig: toPublicConfig(order.restaurant?.config),
   status: order.status,
   customerName: order.customerName,
   customerPhone: order.customerPhone,

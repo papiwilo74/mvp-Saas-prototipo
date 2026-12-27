@@ -1,6 +1,7 @@
 import { Server } from 'socket.io';
 import { env } from '../config/env.js';
 import { verifyToken, verifySocketTicket } from '../utils/token.js';
+import { toPublicConfig } from '../dto/config.dto.js';
 import { parseCookie } from 'cookie';
 
 let io = null;
@@ -97,14 +98,20 @@ export function initSocket(httpServer) {
   return io;
 }
 
-export function emitNewOrder(restaurantId, order) {
+const withPublicConfig = (order) => (order?.restaurant
+  ? { ...order, restaurant: { ...order.restaurant, config: toPublicConfig(order.restaurant.config) } }
+  : order);
+
+export function emitNewOrder(restaurantId, fullOrder) {
   if (!io) return;
+  const order = withPublicConfig(fullOrder);
   io.to(`restaurant:${restaurantId}`).emit('new-order', order);
   io.to(`kitchen:${restaurantId}`).emit('kitchen-order', order);
 }
 
-export function emitOrderStatusChanged(restaurantId, order) {
+export function emitOrderStatusChanged(restaurantId, fullOrder) {
   if (!io) return;
+  const order = withPublicConfig(fullOrder);
   io.to(`restaurant:${restaurantId}`).emit('order-updated', order);
   io.to(`restaurant:${restaurantId}`).emit('order-status-changed', order);
   io.to(`kitchen:${restaurantId}`).emit('kitchen-updated', order);

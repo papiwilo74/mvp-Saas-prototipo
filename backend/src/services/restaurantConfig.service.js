@@ -1,13 +1,6 @@
 import { DEFAULT_RESTAURANT_SLUG } from '../config/constants.js';
 import { prisma } from '../config/prisma.js';
-
-const PUBLIC_CONFIG_FIELDS = [
-  'id', 'restaurantName', 'logoUrl', 'heroImageUrl', 'primaryColor', 'secondaryColor',
-  'phone', 'whatsapp', 'address', 'email', 'facebookUrl', 'instagramUrl',
-  'openingHours', 'businessHours', 'acceptsScheduledOrders', 'leadTimeMinutes',
-  'deliveryFee', 'deliveryZones', 'storeLatitude', 'storeLongitude', 'deliveryModes', 'coupons', 'paymentMethods', 'wompiPublicKey',
-  'loyaltyProgram', 'businessType', 'businessLabel', 'catalogLabel', 'orderLabel', 'productLabel', 'fulfillmentLabel', 'showTableNumber', 'showKitchenPanel',
-];
+import { toPublicConfig } from '../dto/config.dto.js';
 
 export const getPublicConfig = async (restaurantSlug = DEFAULT_RESTAURANT_SLUG) => {
   const restaurant = await prisma.restaurant.findUnique({
@@ -21,14 +14,7 @@ export const getPublicConfig = async (restaurantSlug = DEFAULT_RESTAURANT_SLUG) 
 
   if (!restaurant?.config) return restaurant;
 
-  const sanitized = {};
-  for (const key of PUBLIC_CONFIG_FIELDS) {
-    if (key in restaurant.config) {
-      sanitized[key] = restaurant.config[key];
-    }
-  }
-
-  return { ...restaurant, config: sanitized };
+  return { ...restaurant, config: toPublicConfig(restaurant.config) };
 };
 
 export const updateConfig = async (restaurantId, data) => {
