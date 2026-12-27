@@ -42,7 +42,7 @@ export const createPaymentLink = async ({ amountInCents, reference, restaurantId
       collect_shipping: false,
       currency: 'COP',
       amount_in_cents: amountInCents,
-      redirect_url: `${env.FRONTEND_URL}/checkout/success`,
+      redirect_url: `${env.FRONTEND_URL}/checkout/success?order=${reference}`,
       expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString()
     })
   });

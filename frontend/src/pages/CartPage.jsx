@@ -217,10 +217,17 @@ export function CartPage() {
         const key = JSON.stringify(payload);
         if (pendingOrder.current.key !== key) {
           const { data } = await api.post('/orders', payload);
-          pendingOrder.current = { key, id: data.order.id };
+          pendingOrder.current = { key, id: data.order.id, data };
         }
         const { data: paymentData } = await api.post('/payments/create-link', { orderId: pendingOrder.current.id });
         clearCart();
+        // Al volver de la pasarela, la pantalla final necesita saber qué pedido era.
+        const { data: created } = pendingOrder.current;
+        try {
+          sessionStorage.setItem('last_order_details', JSON.stringify({ order: created.order, pointsEarned: created.earnedPoints }));
+        } catch {
+          // ignore storage quota errors
+        }
         window.location.href = paymentData.paymentUrl;
         return;
       }

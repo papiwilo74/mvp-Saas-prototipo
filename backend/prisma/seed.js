@@ -168,11 +168,16 @@ async function main() {
     });
   }
 
+  // Las cuentas de ejemplo quedan verificadas solo en local: sus claves son públicas.
+  const emailVerifiedAt = process.env.NODE_ENV === 'production' ? null : new Date();
+  const verified = emailVerifiedAt ? { emailVerifiedAt } : {};
+
   const passwordHash = await bcrypt.hash('Admin123!', 10);
   await prisma.user.upsert({
     where: { email: 'admin@demo.com' },
-    update: {},
+    update: verified,
     create: {
+      ...verified,
       name: 'Admin Demo',
       email: 'admin@demo.com',
       passwordHash,
@@ -188,8 +193,9 @@ async function main() {
     const superadminPasswordHash = await bcrypt.hash(superadminPassword, 10);
     await prisma.user.upsert({
       where: { email: 'superadmin@demo.com' },
-      update: { ...(process.env.SUPERADMIN_PASSWORD && { passwordHash: superadminPasswordHash }) },
+      update: { ...verified, ...(process.env.SUPERADMIN_PASSWORD && { passwordHash: superadminPasswordHash }) },
       create: {
+        ...(process.env.SUPERADMIN_PASSWORD ? { emailVerifiedAt: new Date() } : verified),
         name: 'Super Admin',
         email: 'superadmin@demo.com',
         passwordHash: superadminPasswordHash,
@@ -201,8 +207,9 @@ async function main() {
   const customerPasswordHash = await bcrypt.hash('Cliente123!', 10);
   await prisma.user.upsert({
     where: { email: 'cliente@demo.com' },
-    update: {},
+    update: verified,
     create: {
+      ...verified,
       name: 'Cliente Demo',
       email: 'cliente@demo.com',
       passwordHash: customerPasswordHash,

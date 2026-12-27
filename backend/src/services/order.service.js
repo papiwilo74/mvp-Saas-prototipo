@@ -19,7 +19,7 @@ import {
   detectZoneFromAddress,
   POINTS_PER_PESO
 } from './order.pricing.service.js';
-import { validateStock, deductStock } from './order.inventory.service.js';
+import { validateStock, deductStock, restoreStock } from './order.inventory.service.js';
 
 export { listMyOrders, listRestaurantOrders, listKitchenOrders } from './order.query.service.js';
 export {
@@ -200,7 +200,8 @@ export const createOrder = async ({
         subtotal,
         deliveryFeeApplied: deliveryFee,
         discountAmount,
-        pointsRedeemed: pointsRedeemed || 0,
+        pointsRedeemed: loyalty?.enabled ? pointsRedeemed || 0 : 0,
+        pointsEarned: earnedPoints,
         couponCode: selectedCoupon?.code || null,
         tableNumber: tableNumber || null,
         total,
@@ -225,18 +226,47 @@ export const createOrder = async ({
   };
 };
 
+// Deshace lo que el pedido movió: existencias, puntos canjeados y puntos ganados.
+const revertOrder = async (transaction, orderId) => {
+  const order = await transaction.order.findUnique({ where: { id: orderId }, include: { items: true } });
+  await restoreStock(transaction, order.items);
+
+  const delta = (order.pointsRedeemed || 0) - (order.pointsEarned || 0);
+  if (!order.customerId || !delta) return;
+  let { points } = await transaction.customer.update({
+    where: { id: order.customerId },
+    data: { points: { increment: delta } }
+  });
+  points = Math.max(0, points);
+  await transaction.customer.update({
+    where: { id: order.customerId },
+    data: { points, tier: getTier(points) }
+  });
+};
+
 export const updateOrderStatus = async (restaurantId, orderId, status) => {
   const order = await prisma.order.findFirst({ where: { id: orderId, restaurantId } });
 
   if (!order) throw new ApiError(404, 'Pedido no encontrado en esta tienda');
 
-  const updatedOrder = await prisma.order.update({
-    where: { id: orderId },
-    data: { status },
-    include: {
-      items: { include: { product: true } },
-      restaurant: { select: { id: true, name: true, slug: true, config: true } }
+  const updatedOrder = await prisma.$transaction(async (transaction) => {
+    // La condición hace que dos cancelaciones simultáneas no devuelvan lo mismo dos veces.
+    const { count } = await transaction.order.updateMany({
+      where: { id: orderId, status: { not: 'CANCELLED' } },
+      data: { status }
+    });
+    if (!count && status !== 'CANCELLED') {
+      throw new ApiError(400, 'Un pedido cancelado no se puede reactivar. Crea un pedido nuevo.');
     }
+    if (count && status === 'CANCELLED') await revertOrder(transaction, orderId);
+
+    return transaction.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: { include: { product: true } },
+        restaurant: { select: { id: true, name: true, slug: true, config: true } }
+      }
+    });
   });
 
   emitOrderStatusChanged(restaurantId, updatedOrder);

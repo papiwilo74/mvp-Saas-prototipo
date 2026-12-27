@@ -105,6 +105,8 @@ const mockPrisma = vi.hoisted(() => ({
     count: vi.fn()
   },
   order: {
+    updateMany: vi.fn(),
+    findUnique: vi.fn(),
     findMany: vi.fn(),
     findFirst: vi.fn(),
     create: vi.fn(),
@@ -284,6 +286,9 @@ describe('Order Integration', () => {
       mockPrisma.order.findFirst.mockResolvedValue(mockOrder);
       mockPrisma.order.update.mockResolvedValue(updatedOrder);
 
+      mockPrisma.order.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.order.findUnique.mockResolvedValue(updatedOrder);
+
       const res = await request(app)
         .patch('/api/orders/order-1/status')
         .set('Cookie', adminCookie())
@@ -292,6 +297,19 @@ describe('Order Integration', () => {
       expect(res.status).toBe(200);
       expect(res.body.order).toBeDefined();
       expect(res.body.order.status).toBe('PREPARING');
+    });
+
+    it('does not reactivate a cancelled order', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(mockAdmin);
+      mockPrisma.order.findFirst.mockResolvedValue({ ...mockOrder, status: 'CANCELLED' });
+      mockPrisma.order.updateMany.mockResolvedValue({ count: 0 });
+
+      const res = await request(app)
+        .patch('/api/orders/order-1/status')
+        .set('Cookie', adminCookie())
+        .send({ status: 'PREPARING' });
+
+      expect(res.status).toBe(400);
     });
 
     it('returns 401 without authentication', async () => {

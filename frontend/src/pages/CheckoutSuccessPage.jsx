@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Clock3, CookingPot, MapPinned, MessageSquare, Printer, ShoppingBag, Star, Ticket } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock3, CookingPot, MapPinned, MessageSquare, Printer, ShoppingBag, Star, Ticket, XCircle } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { io } from 'socket.io-client';
@@ -19,36 +19,54 @@ function getStatusSteps(labels) {
   ];
 }
 
+// Un pago en línea solo se da por confirmado cuando el servidor lo marca como aprobado.
+function getHeader({ order, labels, pointsEarned }) {
+  const warning = { icon: Clock3, color: 'text-amber-600' };
+  const failure = { icon: XCircle, color: 'text-red-600' };
+
+  if (!order) {
+    return { ...warning, badge: 'Sin datos', title: `No encontramos tu ${labels.orderLabel}`, text: `Si ya hiciste un ${labels.orderLabel}, consulta con la ${labels.businessLabel} antes de repetirlo.` };
+  }
+  if (!order.orderNumber) {
+    return { ...warning, badge: 'Cargando', title: `Consultando tu ${labels.orderLabel}`, text: 'Esto tarda unos segundos.' };
+  }
+  if (order.status === 'CANCELLED') {
+    return { ...failure, badge: `${labels.orderLabel} cancelado`, title: `Tu ${labels.orderLabel} fue cancelado`, text: `Si ya habías pagado, comunícate con la ${labels.businessLabel}.` };
+  }
+  if (order.paymentMethod === 'WOMPI' && ['DECLINED', 'ERROR'].includes(order.paymentStatus)) {
+    return { ...failure, badge: 'Pago no aprobado', title: 'Tu pago no fue aprobado', text: `Comunícate con la ${labels.businessLabel} o vuelve a hacer el ${labels.orderLabel}.` };
+  }
+  if (order.paymentMethod === 'WOMPI' && order.paymentStatus !== 'APPROVED') {
+    return { ...warning, badge: 'Pago pendiente', title: 'Estamos verificando tu pago', text: `Esta pantalla se actualiza sola. Si ya pagaste, no vuelvas a pagar: consulta con la ${labels.businessLabel}.` };
+  }
+  return {
+    icon: CheckCircle2,
+    color: 'text-emerald-600',
+    badge: `${labels.orderLabel} confirmado`,
+    title: `Tu ${labels.orderLabel} fue enviado a la ${labels.businessLabel}`,
+    text: `Tu ${labels.orderLabel} fue registrado en el sistema y la ${labels.businessLabel} ya lo recibió en su panel.${pointsEarned > 0 ? ` Ganaste ${pointsEarned} puntos por esta compra.` : ''}`
+  };
+}
+
 export function CheckoutSuccessPage() {
-  const { state } = useLocation();
+  const { state, search } = useLocation();
+  // La pasarela puede pegar "?id=..." detrás de nuestro parámetro.
+  const returnedOrderId = new URLSearchParams(search).get('order')?.split('?')[0] || '';
 
-  const [order, setOrder] = useState(() => {
-    if (state?.order) return state.order;
-    try {
-      const cached = sessionStorage.getItem('last_order_details');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        return parsed?.order || null;
+  const [saved] = useState(() => {
+    let details = state?.order ? state : null;
+    if (!details) {
+      try {
+        details = JSON.parse(sessionStorage.getItem('last_order_details'));
+      } catch {
+        // ignore JSON parse error
       }
-    } catch {
-      // ignore JSON parse error
     }
-    return null;
+    if (returnedOrderId && details?.order?.id !== returnedOrderId) return { order: { id: returnedOrderId } };
+    return details;
   });
-
-  const [pointsEarned] = useState(() => {
-    if (typeof state?.pointsEarned === 'number') return state.pointsEarned;
-    try {
-      const cached = sessionStorage.getItem('last_order_details');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        return parsed?.pointsEarned || 0;
-      }
-    } catch {
-      // ignore
-    }
-    return 0;
-  });
+  const [order, setOrder] = useState(saved?.order || null);
+  const pointsEarned = saved?.pointsEarned || 0;
 
   const currentStatus = order?.status || 'PENDING';
   const { config: globalConfig, activeSlug } = useRestaurantConfig();
@@ -83,6 +101,9 @@ export function CheckoutSuccessPage() {
   const scheduledText = order?.scheduledFor ? formatDate(order.scheduledFor) : '';
   const statusSteps = useMemo(() => getStatusSteps(labels), [labels]);
   const currentStep = statusSteps.findIndex((s) => s.status === currentStatus);
+
+  const header = getHeader({ order, labels, pointsEarned });
+  const HeaderIcon = header.icon;
 
   // Consulta activa (polling fallback) para garantizar avance del estado aún sin websocket
   useEffect(() => {
@@ -145,13 +166,11 @@ export function CheckoutSuccessPage() {
   return (
     <div className="container-page py-8">
       <div className="glass-panel mx-auto max-w-2xl p-6 text-center sm:p-8">
-        <span className="badge-chip text-emerald-700">{labels.orderLabel} confirmado</span>
-        <CheckCircle2 className="mx-auto mt-5 text-emerald-600" size={60} />
-        <h1 className="mt-4 text-3xl font-black tracking-tight">Tu {labels.orderLabel} fue enviado a la {labels.businessLabel}</h1>
-        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-stone-600">
-          Tu {labels.orderLabel} fue registrado en el sistema y la {labels.businessLabel} ya lo recibió en su panel.{pointsEarned > 0 ? ` Ganaste ${pointsEarned} puntos por esta compra.` : ''}
-        </p>
-        {order ? (
+        <span className={`badge-chip ${header.color}`}>{header.badge}</span>
+        <HeaderIcon className={`mx-auto mt-5 ${header.color}`} size={60} />
+        <h1 className="mt-4 text-3xl font-black tracking-tight">{header.title}</h1>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-stone-600">{header.text}</p>
+        {order?.orderNumber ? (
           <>
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               <div className="safe-panel p-5 text-left text-sm">
@@ -355,7 +374,7 @@ export function CheckoutSuccessPage() {
           </>
         ) : null}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          {order && (
+          {order?.orderNumber && (
             <button
               type="button"
               onClick={() => printOrderTicket(order, config)}

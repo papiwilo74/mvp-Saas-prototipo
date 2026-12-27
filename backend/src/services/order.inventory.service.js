@@ -22,3 +22,12 @@ export const deductStock = async (transaction, items, productsById) => {
     }
   }
 };
+
+export const restoreStock = async (transaction, items) => {
+  for (const item of items) {
+    await transaction.product.updateMany({
+      where: { id: item.productId, trackStock: true, stock: { not: null } },
+      data: { stock: { increment: item.quantity } }
+    });
+  }
+};
