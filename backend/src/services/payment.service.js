@@ -18,7 +18,7 @@ const getWompiKeys = async (restaurantId) => {
 
 export const verifyWompiSignature = (rawBody, signature) => {
   const secret = env.WOMPI_EVENTS_SECRET;
-  if (!secret) return true;
+  if (!secret) return false;
   if (!signature) return false;
   const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
   if (expected.length !== signature.length) return false;
@@ -101,7 +101,7 @@ export const processWompiWebhook = async (body, signature) => {
   const data = typeof body === 'string' ? JSON.parse(body) : body;
   if (!data?.data?.transaction?.id) return null;
 
-  const { id, status, reference, amount_in_cents } = data.data.transaction;
+  const { id, status, reference, amount_in_cents, payment_link_id } = data.data.transaction;
 
   const mappedStatus = status === 'APPROVED' ? 'APPROVED'
     : status === 'DECLINED' ? 'DECLINED'
@@ -128,7 +128,7 @@ export const processWompiWebhook = async (body, signature) => {
 
   if (mappedStatus === 'APPROVED') {
     try {
-      await handlePaymentSuccess(reference, id, amount_in_cents);
+      await handlePaymentSuccess(reference, id, amount_in_cents, payment_link_id);
     } catch (err) {
       console.error('Error sincronizando orden desde webhook Wompi:', err);
     }

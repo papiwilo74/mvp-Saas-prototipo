@@ -165,6 +165,7 @@ describe('Order Integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPrisma.$transaction.mockImplementation((fn) => fn(mockPrisma));
+    mockPrisma.customer.update.mockResolvedValue({ points: 0 });
   });
 
   describe('POST /api/orders', () => {

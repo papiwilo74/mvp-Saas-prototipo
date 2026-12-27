@@ -47,7 +47,6 @@ export const createOrder = async ({
   deliveryZoneName,
   scheduledFor,
   pointsRedeemed = 0,
-  wompiTransactionId,
   tableNumber
   , fulfillmentMode = 'DELIVERY', customerLatitude, customerLongitude
 }) => {
@@ -101,16 +100,10 @@ export const createOrder = async ({
     selectedZone = deliveryZones.find((zone) => zone.name === deliveryZoneName && zone.isActive !== false);
 
     if (detectedZone && selectedZone && detectedZone.id !== selectedZone.id) {
-      if (wompiTransactionId) {
-        warnings.push(
-          `La dirección ingresada corresponde a la zona "${detectedZone.name}", no a "${selectedZone.name}". El pedido se procesó con "${selectedZone.name}" porque el cobro por Wompi ya fue realizado.`
-        );
-      } else {
-        warnings.push(
-          `La dirección ingresada corresponde a la zona "${detectedZone.name}", no a "${selectedZone.name}". Se usará "${detectedZone.name}" como zona de entrega.`
-        );
-        selectedZone = detectedZone;
-      }
+      warnings.push(
+        `La dirección ingresada corresponde a la zona "${detectedZone.name}", no a "${selectedZone.name}". Se usará "${detectedZone.name}" como zona de entrega.`
+      );
+      selectedZone = detectedZone;
     }
 
     if (!detectedZone && geoStatus === 'geocode_failed') {
@@ -160,27 +153,24 @@ export const createOrder = async ({
   const order = await prisma.$transaction(async (transaction) => {
     await deductStock(transaction, items, productsById);
 
+    // Restas y sumas atómicas en la base de datos: dos pedidos simultáneos no gastan lo mismo dos veces.
     if (loyalty?.enabled && pointsRedeemed > 0) {
-      await transaction.customer.update({
-        where: { id: crmCustomer.id },
-        data: { points: Math.max(0, (crmCustomer.points || 0) - pointsRedeemed) }
+      const { count } = await transaction.customer.updateMany({
+        where: { id: crmCustomer.id, points: { gte: pointsRedeemed } },
+        data: { points: { decrement: pointsRedeemed } }
       });
+      if (!count) throw new ApiError(400, 'Puntos insuficientes para este canje');
     }
 
     const earnedPoints = loyalty?.enabled ? Math.floor(subtotal * POINTS_PER_PESO) : 0;
-    const newPoints = earnedPoints + (loyalty?.enabled && pointsRedeemed > 0
-      ? Math.max(0, (crmCustomer.points || 0) - pointsRedeemed)
-      : (crmCustomer.points || 0));
-
+    const { points } = await transaction.customer.update({
+      where: { id: crmCustomer.id },
+      data: { points: { increment: earnedPoints } }
+    });
     await transaction.customer.update({
       where: { id: crmCustomer.id },
-      data: {
-        points: newPoints,
-        tier: getTier(newPoints)
-      }
+      data: { tier: getTier(points) }
     });
-
-    const paymentStatus = paymentMethod === 'CARD' ? 'APPROVED' : 'PENDING';
 
     const { lastOrderNumber: orderNumber } = await transaction.orderCounter.upsert({
       where: { restaurantId: restaurant.id },
@@ -206,13 +196,12 @@ export const createOrder = async ({
         scheduledFor: scheduledFor ? new Date(scheduledFor) : null,
         notes,
         paymentMethod,
-        paymentStatus,
+        paymentStatus: 'PENDING',
         subtotal,
         deliveryFeeApplied: deliveryFee,
         discountAmount,
         pointsRedeemed: pointsRedeemed || 0,
         couponCode: selectedCoupon?.code || null,
-        wompiTransactionId: wompiTransactionId || null,
         tableNumber: tableNumber || null,
         total,
         items: { create: orderItems }
@@ -262,31 +251,37 @@ export const updateOrderStatus = async (restaurantId, orderId, status) => {
   return updatedOrder;
 };
 
-export const handlePaymentSuccess = async (reference, wompiTransactionId, amountInCents) => {
+export const handlePaymentSuccess = async (reference, wompiTransactionId, amountInCents, paymentLinkId) => {
   if (!prisma.order?.findFirst) return null;
-  let order = null;
-  if (reference) {
+  const include = { items: { include: { product: true } } };
+
+  // Primero por transacción, para que un aviso repetido caiga siempre en el mismo pedido.
+  let order = wompiTransactionId
+    ? await prisma.order.findFirst({ where: { wompiTransactionId }, include })
+    : null;
+
+  if (!order && (reference || paymentLinkId)) {
+    const link = paymentLinkId
+      ? await prisma.paymentTransaction?.findUnique({ where: { wompiId: paymentLinkId } })
+      : null;
     order = await prisma.order.findFirst({
       where: {
         OR: [
-          { id: reference },
-          { wompiTransactionId: reference },
-          { wompiTransactionId: wompiTransactionId || undefined }
+          { id: { in: [reference, link?.reference].filter(Boolean) } },
+          { wompiTransactionId: { in: [reference, paymentLinkId].filter(Boolean) } }
         ]
       },
-      include: { items: { include: { product: true } } }
-    });
-  }
-
-  if (!order && wompiTransactionId) {
-    order = await prisma.order.findFirst({
-      where: { wompiTransactionId },
-      include: { items: { include: { product: true } } }
+      include
     });
   }
 
   if (!order) {
     logger.warn({ reference, wompiTransactionId, amountInCents }, 'Orden no encontrada para webhook de pago Wompi exitoso');
+    return null;
+  }
+
+  if (!(Number(amountInCents) >= Math.round(Number(order.total) * 100))) {
+    logger.warn({ orderId: order.id, amountInCents, total: order.total }, 'Pago menor al total del pedido; no se aprueba');
     return null;
   }
 

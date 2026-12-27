@@ -12,11 +12,13 @@ export const validateStock = (productsById, items) => {
 export const deductStock = async (transaction, items, productsById) => {
   for (const item of items) {
     const product = productsById.get(item.productId);
-    if (product.trackStock) {
-      await transaction.product.update({
-        where: { id: product.id },
-        data: { stock: Math.max(0, (product.stock || 0) - item.quantity) }
+    if (product.trackStock && typeof product.stock === 'number') {
+      // Solo descuenta si todavía alcanza en el momento de escribir.
+      const { count } = await transaction.product.updateMany({
+        where: { id: product.id, stock: { gte: item.quantity } },
+        data: { stock: { decrement: item.quantity } }
       });
+      if (!count) throw new ApiError(400, `Stock insuficiente para ${product.name}`);
     }
   }
 };

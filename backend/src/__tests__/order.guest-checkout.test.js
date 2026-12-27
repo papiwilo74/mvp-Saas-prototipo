@@ -136,6 +136,7 @@ describe('Guest Checkout & Order Stability Suite', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPrisma.$transaction.mockImplementation((fn) => fn(mockPrisma));
+    mockPrisma.customer.update.mockResolvedValue({ points: 0 });
     mockPrisma.restaurant.findUnique.mockResolvedValue(mockRestaurant);
     mockPrisma.product.findMany.mockResolvedValue([mockProduct]);
     mockPrisma.customer.create.mockResolvedValue({ id: 'cust-default', name: 'Cliente', points: 0, tier: 'BRONCE' });

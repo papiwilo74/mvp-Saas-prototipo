@@ -3,20 +3,19 @@ import { ApiError } from '../utils/apiError.js';
 import { prisma } from '../config/prisma.js';
 
 export const createWompiLink = async (req, res) => {
-  const { amountInCents, reference, customerEmail, restaurantSlug } = req.validated.body;
-
-  let restaurantId = req.user?.restaurantId;
-  if (!restaurantId && restaurantSlug) {
-    const restaurant = await prisma.restaurant.findUnique({ where: { slug: restaurantSlug } });
-    if (restaurant) restaurantId = restaurant.id;
+  // El monto sale siempre del pedido guardado, nunca del navegador.
+  const order = await prisma.order.findUnique({ where: { id: req.validated.body.orderId } });
+  if (!order) throw new ApiError(404, 'Pedido no encontrado');
+  if (order.paymentMethod !== 'WOMPI' || order.paymentStatus === 'APPROVED') {
+    throw new ApiError(400, 'Este pedido no admite pago en línea');
   }
 
   const result = await paymentService.createPaymentLink({
-    amountInCents,
-    reference,
-    restaurantId,
-    customerEmail
+    amountInCents: Math.round(Number(order.total) * 100),
+    reference: order.id,
+    restaurantId: order.restaurantId
   });
+  await prisma.order.update({ where: { id: order.id }, data: { wompiTransactionId: result.wompiId } });
   res.json(result);
 };
 

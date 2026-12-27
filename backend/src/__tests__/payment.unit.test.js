@@ -47,19 +47,19 @@ describe('Payment Service', () => {
   });
 
   describe('verifyWompiSignature', () => {
-    it('returns true when secret is not configured', () => {
+    it('rejects when secret is not configured', () => {
       const originalSecret = mockEnv.WOMPI_EVENTS_SECRET;
       mockEnv.WOMPI_EVENTS_SECRET = '';
       const result = verifyWompiSignature('raw-body', 'some-signature');
-      expect(result).toBe(true);
+      expect(result).toBe(false);
       mockEnv.WOMPI_EVENTS_SECRET = originalSecret;
     });
 
-    it('returns true when secret is not configured (undefined)', () => {
+    it('rejects when secret is not configured (undefined)', () => {
       const originalSecret = mockEnv.WOMPI_EVENTS_SECRET;
       delete mockEnv.WOMPI_EVENTS_SECRET;
       const result = verifyWompiSignature('raw-body', 'some-signature');
-      expect(result).toBe(true);
+      expect(result).toBe(false);
       mockEnv.WOMPI_EVENTS_SECRET = originalSecret;
     });
 

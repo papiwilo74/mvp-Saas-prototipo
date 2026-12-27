@@ -1,5 +1,5 @@
 import { Clock3, CreditCard, MapPinned, ShieldCheck, Star, Ticket, QrCode, Smartphone, Banknote, Zap } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CartItem } from '../components/cart/CartItem';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -40,6 +40,7 @@ export function CartPage() {
   const { items, total, updateQuantity, clearCart, stockWarning } = useCart();
   const { config, labels, activeSlug } = useRestaurantConfig();
   const currentSlug = activeSlug || config.slug || env.restaurantSlug;
+  const pendingOrder = useRef({ key: '', id: '' });
   const [customer, setCustomer] = useState(loadSavedCustomer);
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState(config.paymentMethods?.includes('WOMPI') ? 'WOMPI' : (config.paymentMethods?.[0] || 'CASH'));
@@ -212,15 +213,13 @@ export function CartPage() {
       };
 
       if (paymentMethod === 'WOMPI' && config.wompiPublicKey) {
-        const amountInCents = Math.round(totalWithExtras * 100);
-        const { data: paymentData } = await api.post('/payments/create-link', {
-          amountInCents,
-          reference: `${labels.orderLabel}-${Date.now()}`,
-          customerEmail: customer.email || undefined,
-          restaurantSlug: currentSlug
-        });
-        payload.wompiTransactionId = paymentData.wompiId;
-        await api.post('/orders', payload);
+        // Si falla el enlace y se reintenta, se reutiliza el mismo pedido.
+        const key = JSON.stringify(payload);
+        if (pendingOrder.current.key !== key) {
+          const { data } = await api.post('/orders', payload);
+          pendingOrder.current = { key, id: data.order.id };
+        }
+        const { data: paymentData } = await api.post('/payments/create-link', { orderId: pendingOrder.current.id });
         clearCart();
         window.location.href = paymentData.paymentUrl;
         return;
